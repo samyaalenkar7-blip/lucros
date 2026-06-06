@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRX LUCROS - Gerenciador Pessoal</title>
+    <!-- Tailwind CSS para design limpo e moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Bibliotecas para baixar o relatório em PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Barra de Navegação -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-3 h-6 bg-slate-900 rounded-sm"></div>
+                <span class="text-lg font-bold text-slate-900 tracking-tight">TRX <span class="text-emerald-600">LUCROS</span></span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button onclick="exportarPDF()" class="inline-flex items-center space-x-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold tracking-wide uppercase px-4 py-2 rounded shadow-sm transition-all duration-150">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Baixar Tabela em PDF</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-8">
+        
+        <!-- PAINEL DE RESUMOS (CARDS) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+            <!-- Card 1 -->
+            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Total que você Apostou</span>
+                    <p id="total-entrada" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
+                </div>
+                <div id="subtotais-entrada" class="text-xs text-slate-500 mt-3 border-t border-slate-100 pt-2 font-medium">
+                    Surebets: R$ 0,00 | Bônus: R$ 0,00
+                </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Lucro de Surebets</span>
+                    <p id="lucro-surebet" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
+                </div>
+                <div class="mt-3 border-t border-slate-100 pt-2 flex items-center justify-between">
+                    <span id="rentabilidade-surebet" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Retorno: 0%</span>
+                </div>
+            </div>
+            <!-- Card 3 -->
+            <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                    <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Lucro de Bônus</span>
+                    <p id="lucro-bonus" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
+                </div>
+                <div class="mt-3 border-t border-slate-100 pt-2 flex items-center justify-between">
+                    <span id="rentabilidade-bonus" class="text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">Retorno: 0%</span>
+                </div>
+            </div>
+            <!-- Card 4 -->
+            <div id="card-total-container" class="bg-white p-6 rounded-lg border border-slate-900 shadow-sm flex flex-col justify-between transition-colors duration-200">
+                <div>
+                    <span id="label-total" class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Lucro Limpo Geral</span>
+                    <p id="lucro-total" class="text-2xl font-bold text-slate-900 mt-2">R$ 0,00</p>
+                </div>
+                <div class="text-xs mt-3 border-t border-slate-100/20 pt-2 font-medium opacity-80">
+                    Seu saldo real final
+                </div>
+            </div>
+        </div>
+
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <div class="bg-white rounded-lg border border-slate-200 shadow-sm mb-10 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+                <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Adicionar Nova Aposta</h2>
+            </div>
+            <form id="form-aposta" class="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-5 items-end">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Tipo</label>
+                    <select id="tipo" class="w-full bg-white border border-slate-200 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-900 font-medium text-slate-700" required>
+                        <option value="surebet">Surebet</option>
+                        <option value="bonus">Bônus de Cadastro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Nome do Jogo / Casas de Aposta</label>
+                    <input type="text" id="descricao" placeholder="Ex: Betano x Bet365" class="w-full bg-white border border-slate-200 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-900 font-medium placeholder:text-slate-300" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Valor que Apostou (Entrada)</label>
+                    <input type="number" id="entrada" step="0.01" placeholder="R$ 0,00" class="w-full bg-white border border-slate-200 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-900 font-medium placeholder:text-slate-300" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Valor Total que Voltou (Retorno)</label>
+                    <input type="number" id="retorno" step="0.01" placeholder="R$ 0,00" class="w-full bg-white border border-slate-200 rounded px-3 py-2.5 text-sm focus:outline-none focus:border-slate-900 font-medium placeholder:text-slate-300" required>
+                </div>
+                <div>
+                    <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs tracking-wide uppercase py-3 rounded shadow-sm transition-colors duration-150">
+                        Salvar Aposta
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TABELAS DE HISTÓRICO -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- TABELA: SUREBETS -->
+            <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Histórico de Surebets</h3>
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                </div>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/70 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                <th class="py-3 px-6">Casas/Descrição</th>
+                                <th class="py-3 px-4 text-right">Apostado</th>
+                                <th class="py-3 px-4 text-right">Retornado</th>
+                                <th class="py-3 px-4 text-right">Lucro Limpo</th>
+                                <th class="py-3 px-6 text-center">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-surebet" class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TABELA: BONUS -->
+            <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                    <h3 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Histórico de Bônus</h3>
+                    <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                </div>
+                <div class="overflow-x-auto max-h-96">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50/70 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100">
+                                <th class="py-3 px-6">Casas/Descrição</th>
+                                <th class="py-3 px-4 text-right">Apostado</th>
+                                <th class="py-3 px-4 text-right">Retornado</th>
+                                <th class="py-3 px-4 text-right">Lucro Limpo</th>
+                                <th class="py-3 px-6 text-center">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabela-bonus" class="divide-y divide-slate-100 text-xs font-medium text-slate-700">
+                            <!-- JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- LOGICA DO SISTEMA -->
+    <script>
+        let apostas = JSON.parse(localStorage.getItem('minhas_apostas')) || [];
+
+        const form = document.getElementById('form-aposta');
+        const tabelaSurebet = document.getElementById('tabela-surebet');
+        const tabelaBonus = document.getElementById('tabela-bonus');
+
+        const formatarMoeda = (valor) => {
+            const formato = valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            return valor < 0 ? `-${formato.replace('-', '')}` : formato;
+        };
+
+        function atualizarInterface() {
+            tabelaSurebet.innerHTML = '';
+            tabelaBonus.innerHTML = '';
+
+            let totalSurebetLucro = 0;
+            let totalSurebetEntrada = 0;
+            let totalBonusLucro = 0;
+            let totalBonusEntrada = 0;
+
+            apostas.forEach((aposta, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/80 transition-colors duration-75";
+                
+                const entrada = aposta.entrada || 0;
+                const retorno = aposta.retorno || 0;
+                const lucroLiquido = retorno - entrada;
+
+                const corLucro = lucroLiquido >= 0 ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-semibold';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 font-semibold text-slate-900">${aposta.descricao}</td>
+                    <td class="py-3.5 px-4 text-right text-slate-500 font-mono">${formatarMoeda(entrada)}</td>
+                    <td class="py-3.5 px-4 text-right text-slate-500 font-mono">${formatarMoeda(retorno)}</td>
+                    <td class="py-3.5 px-4 text-right font-mono ${corLucro}">${formatarMoeda(lucroLiquido)}</td>
+                    <td class="py-3.5 px-6 text-center">
+                        <button onclick="deletarRegistro(${index})" class="text-slate-400 hover:text-rose-600 font-semibold tracking-wide uppercase text-[10px] transition-colors">Excluir</button>
+                    </td>
+                `;
+
+                if (aposta.tipo === 'surebet') {
+                    tabelaSurebet.appendChild(tr);
+                    totalSurebetLucro += lucroLiquido;
+                    totalSurebetEntrada += entrada;
+                } else {
+                    tabelaBonus.appendChild(tr);
+                    totalBonusLucro += lucroLiquido;
+                    totalBonusEntrada += entrada;
+                }
+            });
+
+            const investidoGeral = totalSurebetEntrada + totalBonusEntrada;
+            const lucroGeralAcumulado = totalSurebetLucro + totalBonusLucro;
+
+            document.getElementById('total-entrada').innerText = formatarMoeda(investidoGeral);
+            document.getElementById('subtotais-entrada').innerText = `Surebets: ${formatarMoeda(totalSurebetEntrada)} | Bônus: ${formatarMoeda(totalBonusEntrada)}`;
+            
+            // Ajustar cores dos textos dos cards
+            const cardSurebet = document.getElementById('lucro-surebet');
+            cardSurebet.innerText = formatarMoeda(totalSurebetLucro);
+            cardSurebet.className = totalSurebetLucro >= 0 ? "text-2xl font-bold text-emerald-600 mt-2" : "text-2xl font-bold text-rose-600 mt-2";
+
+            const cardBonus = document.getElementById('lucro-bonus');
+            cardBonus.innerText = formatarMoeda(totalBonusLucro);
+            cardBonus.className = totalBonusLucro >= 0 ? "text-2xl font-bold text-emerald-600 mt-2" : "text-2xl font-bold text-rose-600 mt-2";
+
+            // Visual inteligente do card de Lucro Total
+            const cardTotalContainer = document.getElementById('card-total-container');
+            const labelTotal = document.getElementById('label-total');
+            const cardTotal = document.getElementById('lucro-total');
+            cardTotal.innerText = formatarMoeda(lucroGeralAcumulado);
+
+            if (lucroGeralAcumulado >= 0) {
+                cardTotalContainer.className = "bg-white p-6 rounded-lg border-2 border-emerald-600 shadow-sm flex flex-col justify-between transition-colors";
+                cardTotal.className = "text-2xl font-bold text-emerald-600 mt-2";
+                labelTotal.className = "text-[11px] font-bold text-emerald-600 uppercase tracking-wider block";
+            } else {
+                cardTotalContainer.className = "bg-rose-50 p-6 rounded-lg border-2 border-rose-500 shadow-sm flex flex-col justify-between transition-colors";
+                cardTotal.className = "text-2xl font-bold text-rose-600 mt-2";
+                labelTotal.className = "text-[11px] font-bold text-rose-500 uppercase tracking-wider block";
+            }
+
+            // Calcular porcentagem simples de ganho
+            document.getElementById('rentabilidade-surebet').innerText = totalSurebetEntrada > 0 ? `Ganho: ${((totalSurebetLucro / totalSurebetEntrada) * 100).toFixed(2)}%` : 'Ganho: 0%';
+            document.getElementById('rentabilidade-bonus').innerText = totalBonusEntrada > 0 ? `Ganho: ${((totalBonusLucro / totalBonusEntrada) * 100).toFixed(2)}%` : 'Ganho: 0%';
+
+            localStorage.setItem('minhas_apostas', JSON.stringify(apostas));
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const tipo = document.getElementById('tipo').value;
+            const descricao = document.getElementById('descricao').value;
+            const entrada = parseFloat(document.getElementById('entrada').value);
+            const retorno = parseFloat(document.getElementById('retorno').value);
+
+            if (descricao && !isNaN(entrada) && !isNaN(retorno)) {
+                apostas.push({ tipo, descricao, entrada, retorno });
+                atualizarInterface();
+                
+                document.getElementById('descricao').value = '';
+                document.getElementById('entrada').value = '';
+                document.getElementById('retorno').value = '';
+            }
+        });
+
+        function deletarRegistro(index) {
+            apostas.splice(index, 1);
+            atualizarInterface();
+        }
+
+        // FUNÇÃO PARA BAIXAR O PDF CADASTRADO
+        function exportarPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            
+            const corPreta = [30, 41, 59];
+
+            // Cabeçalho do PDF
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(18);
+            doc.setTextColor(corPreta[0], corPreta[1], corPreta[2]);
+            doc.text("TRX LUCROS - TABELA DE CONTROLE", 14, 20);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.setTextColor(100, 116, 139);
+            const dataEmissao = new Date().toLocaleString('pt-BR');
+            doc.text(`Criado em: ${dataEmissao} | Resumo das minhas apostas`, 14, 26);
+            
+            doc.setDrawColor(226, 232, 240);
+            doc.line(14, 30, 196, 30);
+
+            let totalSEntrada = 0, totalSLucro = 0, totalBEntrada = 0, totalBLucro = 0;
+            const linhasSurebet = [];
+            const linhasBonus = [];
+
+            apostas.forEach((ap) => {
+                const liq = ap.retorno - ap.entrada;
+                const formatLiq = formatarMoeda(liq);
+                
+                if (ap.tipo === 'surebet') {
+                    totalSEntrada += ap.entrada;
+                    totalSLucro += liq;
+                    linhasSurebet.push([ap.descricao, formatarMoeda(ap.entrada), formatarMoeda(ap.retorno), formatLiq]);
+                } else {
+                    totalBEntrada += ap.entrada;
+                    totalBLucro += liq;
+                    linhasBonus.push([ap.descricao, formatarMoeda(ap.entrada), formatarMoeda(ap.retorno), formatLiq]);
+                }
+            });
+
+            // Seção 1: Resumo Geral
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(11);
+            doc.setTextColor(corPreta[0], corPreta[1], corPreta[2]);
+            doc.text("1. RESUMO DOS GANHOS", 14, 40);
+
+            const totalGeralInvestido = totalSEntrada + totalBEntrada;
+            const lucroGeralTotal = totalSLucro + totalBLucro;
+
+            doc.autoTable({
+                startY: 44,
+                head: [['Tipo de Operação', 'Total Apostado', 'Lucro Limpo', 'Resultado %']],
+                body: [
+                    ['Apostas em Surebet', formatarMoeda(totalSEntrada), formatarMoeda(totalSLucro), totalSEntrada > 0 ? `${((totalSLucro/totalSEntrada)*100).toFixed(2)}%` : '0%'],
+                    ['Ganhos de Bônus', formatarMoeda(totalBEntrada), formatarMoeda(totalBLucro), totalBEntrada > 0 ? `${((totalBLucro/totalBEntrada)*100).toFixed(2)}%` : '0%'],
+                    ['Balanço Geral de Tudo', formatarMoeda(totalGeralInvestido), formatarMoeda(lucroGeralTotal), totalGeralInvestido > 0 ? `${((lucroGeralTotal/totalGeralInvestido)*100).toFixed(2)}%` : '0%']
+                ],
+                theme: 'striped',
+                headStyles: { fillColor: corPreta, fontSize: 9, fontStyle: 'bold' },
+                styles: { font: 'helvetica', fontSize: 9 },
+                columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right', fontStyle: 'bold' }, 3: { halign: 'right' } }
+            });
+
+            // Seção 2: Lista de Surebets
+            doc.setFont("helvetica", "bold")
